@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1v1 Video Duel</title>
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+            color: white;
+        }
+
+        /* Login Screen */
+        .login-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+            background: rgba(0,0,0,0.5);
+        }
+
+        .logo {
+            font-size: 4em;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .login-form {
+            background: rgba(255,255,255,0.1);
+            padding: 40px;
+            border-radius: 20px;
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.2);
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 16px;
+        }
+
+        input::placeholder {
+            color: rgba(255,255,255,0.7);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(255,107,107,0.4);
+        }
+
+        /* Main App */
+        .app {
+            display: none;
+            height: 100vh;
+            position: relative;
+        }
+
+        .app.active {
+            display: block;
+        }
+
+        /* Video Container */
+        .video-container {
+            position: relative;
+            height: 100vh;
+            background: #000;
+        }
+
+        .remote-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .local-video {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 150px;
+            height: 200px;
+            border-radius: 15px;
+            border: 3px solid rgba(255,255,255,0.5);
+            object-fit: cover;
+        }
+
+        /* Controls */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            background: rgba(0,0,0,0.7);
+            padding: 20px;
+            border-radius: 25px;
+            backdrop-filter: blur(20px);
+        }
+
+        .gender-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .gender-btn.male {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+        }
+
+        .gender-btn.female {
+            background: linear-gradient(45deg, #ff6b9d, #c44569);
+            color: white;
+        }
+
+        .gender-btn.active {
+            transform: scale(1.1);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+        }
+
+        .btn-stop {
+            background: #ff4757;
+            width: 70px;
+            height: 70px;
+        }
+
+        .btn-next {
+            background: linear-gradient(45deg, #ffa726, #fb8c00);
+        }
+
+        .control-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* Chat */
+        .chat-container {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 300px;
+            height: 400px;
+            background: rgba(0,0,0,0.8);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(20px);
+        }
+
+        .chat-messages {
+            height: 300px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            padding-right: 10px;
+        }
+
+        .message {
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            word-wrap: break-word;
+        }
+
+        .message.sent {
+            background: rgba(78, 205, 196, 0.3);
+            margin-left: 20%;
+            text-align: right;
+        }
+
+        .message.received {
+            background: rgba(255, 107, 151, 0.3);
+            margin-right: 20%;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            border-radius: 20px;
+        }
+
+        /* Dashboard */
+        .dashboard {
+            position: absolute;
+            top: 0;
+            left: -300px;
+            width: 300px;
+            height: 100vh;
+            background: rgba(0,0,0,0.95);
+            transition: left 0.3s;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .dashboard.open {
+            left: 0;
+        }
+
+        .hamburger {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 1001;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .close-dashboard {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .user-info {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .user-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .chat-container {
+                display: none;
+            }
+            
+            .local-video {
+                width: 120px;
+                height: 160px;
+            }
+            
+            .controls {
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="logo">⚔️ 1v1 DUEL</div>
+        <div class="login-form">
+            <div class="input-group">
+                <input type="text" id="username" placeholder="Enter your name" required>
+            </div>
+            <div class="input-group">
+                <select id="gender">
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="startApp()">
+                <i class="fas fa-rocket"></i> START DUEL
+            </button>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="app" id="app">
+        <!-- Hamburger Menu -->
+        <div class="hamburger" onclick="toggleDashboard()">
+            <i class="fas fa-bars"></i>
+        </div>
+
+        <!-- Dashboard -->
+        <div class="dashboard" id="dashboard">
+            <div class="close-dashboard" onclick="toggleDashboard()">
+                <i class="fas fa-times"></i>
+            </div>
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">👤</div>
+                <h3 id="dashboardUsername"></h3>
+            </div>
+            <div style="text-align: center;">
+                <button class="btn btn-primary" onclick="logout()" style="width: 100%; margin-bottom: 20px;">
+                    Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- Video Container -->
+        <div class="video-container">
+            <video class="remote-video" id="remoteVideo" autoplay playsinline muted></video>
+            <video class="local-video" id="localVideo" autoplay playsinline muted></video>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <button class="gender-btn male" id="maleBtn" onclick="selectGender('male')">
+                <i class="fas fa-mars"></i>
+            </button>
+            <button class="gender-btn female" id="femaleBtn" onclick="selectGender('female')">
+                <i class="fas fa-venus"></i>
+            </button>
+            <button class="control-btn btn-next" onclick="nextMatch()" title="Next Match">
+                <i class="fas fa-forward"></i>
+            </button>
+            <button class="control-btn btn-stop" onclick="stopCall()" title="Stop Call">
+                <i class="fas fa-phone-slash"></i>
+            </button>
+        </div>
+
+        <!-- Chat -->
+        <div class="chat-container">
+            <h4><i class="fas fa-comments"></i> Chat</h4>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input">
+                <input type="text" id="chatInput" placeholder="Type message..." onkeypress="handleKeyPress(event)">
+                <button onclick="sendMessage()" style="padding: 10px 15px; border-radius: 20px; background: #4ecdc4; border: none; color: white; cursor: pointer;">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = {};
+        let peer = null;
+        let localStream = null;
+        let remoteStream = null;
+        let currentCall = null;
+
+        // Start App
+        function startApp() {
+            const username = document.getElementById('username').value;
+            const gender = document.getElementById('gender').value;
+            
+            if (!username) {
+                alert('Please enter your name!');
+                return;
+            }
+
+            currentUser = { name: username, gender: gender };
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('app').className = 'app active';
+            
+            document.getElementById('dashboardUsername').textContent = username;
+            document.getElementById('userAvatar').innerHTML = gender === 'male' ? '♂️' : '♀️';
+            
+            initPeer();
+            selectGender(gender);
+        }
+
+        // Initialize PeerJS
+        function initPeer() {
+            peer = new Peer(currentUser.name, {
+                host: 'peerjs-server.herokuapp.com',
+                secure: true,
+                port: 443
+            });
+
+            peer.on('open', (id) => {
+                console.log('My peer ID is: ' + id);
+            });
+
+            peer.on('call', (call) => {
+                currentCall = call;
+                navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: true
+                }).then((stream) => {
+                    localStream = stream;
+                    document.getElementById('localVideo').srcObject = stream;
+                    call.answer(stream);
+                    call.on('stream', (remoteStream) => {
+                        document.getElementById('remoteVideo').srcObject = remoteStream;
+                    });
+                });
+            });
+        }
+
+        // Gender Selection
+        function selectGender(gender) {
+            currentUser.gender = gender;
+            document.querySelectorAll('.gender-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(gender + 'Btn').classList.add('active');
+        }
+
+        // Start Video Call (Random Match)
+        function startRandomCall() {
+            if (currentCall) currentCall.close();
+            
+            navigator.mediaDevices.getUserMedia({
+                video: true,
+                audio: true
+            }).then((stream) => {
+                localStream = stream;
+                document.getElementById('localVideo').srcObject = stream;
+                
+                // Generate random opponent
+                const opponents = ['Player1', 'Player2', 'Player3', 'Player4', 'Player5'];
+                const randomOpponent = opponents[Math.floor(Math.random() * opponents.length)];
+                
+                currentCall = peer.call(randomOpponent, stream);
+                currentCall.on('stream', (remoteStream) => {
+                    document.getElementById('remoteVideo').srcObject = remoteStream;
+                });
+            }).catch(err => {
+                console.error('Error accessing media devices.', err);
+            });
+        }
+
+        // Stop Call
+        function stopCall() {
+            if (currentCall) {
+                currentCall.close();
+                currentCall = null;
+            }
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+            document.getElementById('localVideo').srcObject = null;
+            document.getElementById('remoteVideo').srcObject = null;
+        }
+
+        // Next Match
+        function nextMatch() {
+            stopCall();
+            setTimeout(startRandomCall, 1000);
+        }
+
+        // Dashboard
+        function toggleDashboard() {
+            document.getElementById('dashboard').classList.toggle('open');
+        }
+
+        // Chat Functions
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (message) {
+                addMessage(message, 'sent');
+                input.value = '';
+                // Simulate opponent response
+                setTimeout(() => {
+                    const responses = ['Nice shot!', 'Good game!', 'Let\'s go again!', 'You\'re good!', 'GG!'];
+                    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                    addMessage(randomResponse, 'received');
+                }, 1000);
+            }
+        }
+
+        function addMessage(text, type) {
+            const messages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = text;
+            messages.appendChild(messageDiv);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Logout
+        function logout() {
+            stopCall();
+            document.getElementById('app').classList.remove('active');
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('username').value = '';
+            document.getElementById('chatMessages').innerHTML = '';
+            if (peer) peer.destroy();
+        }
+
+        // Auto-start first call after login
+        setTimeout(() => {
+            if (document.getElementById('app').classList.contains('active')) {
+                startRandomCall();
+            }
+        }, 2000);
+    </script>
+    <script src="https://kit.fontawesome.com/a076d05399.js"></script>
+</body>
+</html>
